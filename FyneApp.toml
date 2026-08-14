@@ -5,4 +5,7 @@ Icon = "Icon.png"
 Name = "Issue Widget"
 ID = "com.ciannavei.issuewidget"
 Version = "0.1.0"
-Build = 5
+
+#? Development tag does not update, if build is under details it will increment every time we run/build locally
+[Development]
+Build = 1
