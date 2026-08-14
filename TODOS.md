@@ -6,3 +6,4 @@ This file contains all the TODOS of the project.
 [ ] Create a mobile app (probably with fyne)
 [ ] Add github OAuth to the app to generate a token to use
 [ ] Create the damn widget
+[ ] Replace the slop icon :D

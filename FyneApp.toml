@@ -1,0 +1,8 @@
+Website = "https://github.com/FrancescoCiannavei/Github-Issue-Widget"
+
+[Details]
+Icon = "Icon.png"
+Name = "Issue Widget"
+ID = "com.ciannavei.issuewidget"
+Version = "0.1.0"
+Build = 5

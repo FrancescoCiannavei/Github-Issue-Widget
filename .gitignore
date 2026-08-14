@@ -28,6 +28,9 @@ tmp/
 # Project build
 bin/
 *templ.go
+*.apk
+*.aab
+*.app
 
 # OS X generated file
 .DS_Store

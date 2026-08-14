@@ -5,11 +5,18 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/widget"
 	"github.com/joho/godotenv"
 )
+
+const appID = "com.ciannavei.issuewidget"
 
 type Issue struct {
 	Number     int       `json:"number"`
@@ -27,18 +34,64 @@ func main() {
 		log.Println("no .env file found, using environment variables")
 	}
 
-	token := os.Getenv("GITHUB_TOKEN")
+	a := app.NewWithID(appID)
+	w := a.NewWindow("Issue Widget")
 
-	issues, err := getIssues(token)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	var issues []Issue
+
+	status := widget.NewLabel("Loading…")
+
+	list := widget.NewList(
+		func() int {
+			return len(issues)
+		},
+		func() fyne.CanvasObject {
+			return widget.NewLabel("")
+		},
+		func(i widget.ListItemID, o fyne.CanvasObject) {
+			issue := issues[i]
+			o.(*widget.Label).SetText(fmt.Sprintf("%s#%d  %s", issue.Repository.FullName, issue.Number, issue.Title))
+		},
+	)
+
+	list.OnSelected = func(i widget.ListItemID) {
+		if u, err := url.Parse(issues[i].HTMLURL); err == nil {
+			_ = a.OpenURL(u)
+		}
+		list.UnselectAll()
 	}
 
-	for _, issue := range issues {
-		fmt.Printf("%s#%d  %s  (%s)\n", issue.Repository.FullName, issue.Number, issue.Title, issue.HTMLURL)
+	w.SetContent(container.NewBorder(status, nil, nil, nil, list))
+
+	go func() {
+		result, err := getIssues(token(a))
+
+		// The Fyne driver is not goroutine-safe; UI writes must be marshalled
+		// back onto the main thread.
+		fyne.Do(func() {
+			if err != nil {
+				status.SetText(err.Error())
+				return
+			}
+
+			issues = result
+			status.SetText(fmt.Sprintf("%d open issues", len(result)))
+			list.Refresh()
+		})
+	}()
+
+	w.Resize(fyne.NewSize(480, 640))
+	w.ShowAndRun()
+}
+
+// token prefers stored preferences, which is the only path available on
+// Android, and falls back to the environment for desktop development.
+func token(a fyne.App) string {
+	if t := a.Preferences().String("github_token"); t != "" {
+		return t
 	}
-	fmt.Printf("\n%d issues\n", len(issues))
+
+	return os.Getenv("GITHUB_TOKEN")
 }
 
 func getIssues(token string) ([]Issue, error) {
